@@ -1,0 +1,41 @@
+# Sources generated from discovered accounts. All values are fictional.
+#
+#   1. discovery  -> the accounts under this parent account are listed from the API
+#   2. template   -> every account gets a source built from the template below
+#   3. name       -> <connector>-<dataset>-<account id> unless name_pattern says otherwise
+#   4. schedule   -> start times are staggered inside each dataset's own window
+#
+# Template variables: {account_id} {account_name} {authorization_id} {connector} {dataset}
+# An authorization is only an id that was already granted; no secret belongs in this file.
+version: 1
+
+discovery:
+  parent_account: parent-demo
+
+generate:
+  - connector: http_api
+    dataset: orders
+    template:
+      config:
+        url: https://api.example.test/accounts/{account_id}/orders
+        authorization_id: "{authorization_id}"
+      labels:
+        account_name: "{account_name}"
+    schedule:
+      start: "02:00"            # first source starts here, then one every interval_minutes
+      timezone: Europe/Prague
+      interval_minutes: 1       # default 1
+      max_per_window: 100       # a ceiling, not a quota; more accounts than this is an error
+
+  - connector: http_api
+    dataset: invoices
+    template:
+      config:
+        url: https://api.example.test/accounts/{account_id}/invoices
+        authorization_id: "{authorization_id}"
+      labels:
+        account_name: "{account_name}"
+    schedule:
+      start: "04:30"            # this dataset has its own window and its own ceiling
+      timezone: Europe/Prague
+      interval_minutes: 2

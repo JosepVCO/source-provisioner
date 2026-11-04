@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - name: Notebooks are committed without outputs
+        run: uv run nbstripout --verify notebooks/*.ipynb
+      - run: uv run pytest -q
+
+  notebook:
+    # Runs the notebook (via papermill) against the real API image from docker-compose.
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [plain, hostile]
+        include:
+          - scenario: plain
+            rate_limit: "0"
+            rate_burst: "0"
+            chaos_rate: "0"
+          # Rate limiting plus injected failures (500/503/timeout/lost response).
+          - scenario: hostile
+            rate_limit: "30"
+            rate_burst: "3"
+            chaos_rate: "0.15"
+    env:
+      API_TOKEN: ci-token
+      API_BASE_URL: http://localhost:8000
+      RATE_LIMIT_PER_MINUTE: ${{ matrix.rate_limit }}
+      RATE_LIMIT_BURST: ${{ matrix.rate_burst }}
+      CHAOS_RATE: ${{ matrix.chaos_rate }}
+      CHAOS_SEED: "11"
+      CHAOS_TIMEOUT_S: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Start the API
+        run: docker compose up -d --build --wait
+      - name: Run the notebook
+        run: >
+          uv run papermill notebooks/provision_sources.ipynb
+          executed-${{ matrix.scenario }}.ipynb
+          -k python3 --cwd notebooks
+      - name: Upload the executed notebook
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: executed-notebook-${{ matrix.scenario }}
+          path: executed-${{ matrix.scenario }}.ipynb
+          if-no-files-found: ignore
+      - name: API logs
+        if: failure()
+        run: docker compose logs api
+      - name: Stop the API
+        if: always()
+        run: docker compose down -v

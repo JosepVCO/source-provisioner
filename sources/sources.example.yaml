@@ -1,0 +1,41 @@
+# Desired state of the data sources. All values are fictional.
+version: 1
+sources:
+  - name: orders-db
+    type: postgres
+    config:
+      host: orders.db.example.test
+      port: 5432
+      database: orders
+      secret_ref: ORDERS_DB_PASSWORD   # name of an env var, never the secret itself
+    labels:
+      team: sales
+      env: demo
+
+  - name: customers-export
+    type: csv
+    config:
+      path: /data/exports/customers.csv
+      delimiter: ","
+      has_header: true
+    labels:
+      team: marketing
+
+  - name: weather-feed
+    type: http_api
+    config:
+      url: https://api.example.test/v1/weather
+      auth: none
+      poll_interval_s: 300
+    labels:
+      team: analytics
+
+  - name: archive-bucket
+    type: s3_like
+    enabled: false
+    config:
+      endpoint: https://storage.example.test
+      bucket: demo-archive
+      prefix: 2026/
+    labels:
+      team: platform

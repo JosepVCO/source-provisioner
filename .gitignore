@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.env
+data/
+*.db
+*.sqlite3
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+dist/
+*.egg-info/
+notebooks/*.out.ipynb

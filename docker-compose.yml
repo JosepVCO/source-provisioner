@@ -1,0 +1,34 @@
+# Starts the mock platform API. Settings come from your shell or from a `.env` file
+# (copy .env.example); every variable has a default, so it also works with no .env at all.
+services:
+  api:
+    build: .
+    image: source-provisioner-api:local
+    ports:
+      - "${API_PORT:-8000}:8000"
+    environment:
+      API_TOKEN: ${API_TOKEN:-dev-token-change-me}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
+      RATE_LIMIT_BURST: ${RATE_LIMIT_BURST:-0}
+      CHAOS_RATE: ${CHAOS_RATE:-0}
+      CHAOS_SEED: ${CHAOS_SEED:-42}
+      CHAOS_TIMEOUT_S: ${CHAOS_TIMEOUT_S:-15}
+      DISCOVERY_SEED: ${DISCOVERY_SEED:-1234}
+      DISCOVERY_PARENTS: ${DISCOVERY_PARENTS:-parent-demo}
+      DISCOVERY_ACCOUNTS: ${DISCOVERY_ACCOUNTS:-8}
+    volumes:
+      - api-data:/app/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
+    restart: unless-stopped
+
+volumes:
+  api-data:
