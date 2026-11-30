@@ -47,7 +47,15 @@ def check(text: str) -> None:
 
 
 def render(text: str, values: dict[str, str]) -> str:
-    return "".join(lit + (values[name] if name else "") for lit, name in _fields(text))
+    out = []
+    for lit, name in _fields(text):
+        if name and name not in values:
+            raise TemplateError(
+                f"no value for '{name}' in {text!r}: set 'authorization_id' at the top of the "
+                "file, or run the impersonation step first"
+            )
+        out.append(lit + (values[name] if name else ""))
+    return "".join(out)
 
 
 def walk(value: Any, fn) -> Any:

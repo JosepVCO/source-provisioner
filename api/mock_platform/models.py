@@ -85,3 +85,16 @@ class SourceAccountList(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class ImpersonationIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    parent_account: str = Field(min_length=1)
+
+
+class ImpersonationOut(BaseModel):
+    """Result of acting as a customer. The id of an authorization, never a secret."""
+
+    parent_account: str
+    authorization_id: str

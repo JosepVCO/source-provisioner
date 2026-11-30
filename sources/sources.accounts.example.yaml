@@ -1,0 +1,39 @@
+# Sources for a hand-written list of accounts. All values are fictional.
+#
+#   accounts  -> the accounts to loop over, written by hand (no discovery call)
+#   template  -> every account gets a source built from it
+#   name      -> name_pattern below; the default is {connector}-{dataset}-{account_id}
+#   schedule  -> start times are staggered inside the dataset's own window
+#
+# Use either "accounts" or "discovery" in a file, never both.
+version: 1
+
+parent_account: parent-demo      # the customer the run acts for (impersonation step)
+# authorization_id: auth-...     # a reference, never a secret. If left out, the id returned
+#                                # by the impersonation step is used.
+
+accounts:
+  - acct1001
+  - acct1002
+  - acct1003
+
+generate:
+  - connector: http_api
+    dataset: insights
+    name_pattern: "ads-insights-{account_id}"     # e.g. ads-insights-acct1001
+    template:
+      config:                    # http_api/insights needs url and authorization_id
+        url: https://api.example.test/accounts/{account_id}/insights
+        authorization_id: "{authorization_id}"
+        fields: [impressions, clicks, spend]
+      schema:                    # optional; copied as written, not checked against anything
+        - {name: date, type: date}
+        - {name: impressions, type: integer}
+        - {name: clicks, type: integer}
+        - {name: spend, type: decimal}
+      labels:
+        account: "{account_id}"
+    schedule:
+      start: "03:00"
+      timezone: Europe/Prague
+      interval_minutes: 5

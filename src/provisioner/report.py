@@ -1,6 +1,8 @@
 """Sync results and their presentation."""
 
+import csv
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Literal
 
 import pandas as pd
@@ -23,6 +25,8 @@ class Result:
     name: str
     outcome: Outcome
     detail: str = ""
+    status: int | None = None  # HTTP status of the last response; None if nothing was sent
+    account_id: str = ""  # empty for a hand-written source
 
 
 @dataclass
@@ -44,13 +48,40 @@ class Report:
             columns=["name", "outcome", "detail"],
         )
 
+    def failed(self) -> list[Result]:
+        return [r for r in self.results if r.outcome == "failed"]
+
+    def to_csv(self, path: str | Path) -> Path:
+        """One row per source: name, account id, outcome, HTTP status and the API's message."""
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(["source_name", "account_id", "outcome", "http_status", "message"])
+            for r in self.results:
+                writer.writerow(
+                    [
+                        r.name,
+                        r.account_id,
+                        r.outcome,
+                        "" if r.status is None else r.status,
+                        r.detail,
+                    ]
+                )
+        return path
+
     def render(self, console: Console | None = None) -> None:
         console = console or Console()
         title = "Sync plan (dry run, nothing applied)" if self.dry_run else "Sync report"
         table = Table(title=title)
-        for col in ("name", "outcome", "detail"):
+        for col in ("name", "outcome", "http", "detail"):
             table.add_column(col)
         for r in self.results:
-            table.add_row(r.name, f"[{_STYLES[r.outcome]}]{r.outcome}[/]", r.detail)
+            table.add_row(
+                r.name,
+                f"[{_STYLES[r.outcome]}]{r.outcome}[/]",
+                "" if r.status is None else str(r.status),
+                r.detail,
+            )
         console.print(table)
         console.print("  ".join(f"{k}={v}" for k, v in self.counts().items()))

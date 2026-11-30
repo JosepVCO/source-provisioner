@@ -2706,6 +2706,7 @@ dependencies = [
 [package.dev-dependencies]
 client = [
     { name = "httpx" },
+    { name = "jsonschema" },
     { name = "pandas" },
     { name = "pyyaml" },
     { name = "rich" },
@@ -2735,6 +2736,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 client = [
     { name = "httpx", specifier = ">=0.27" },
+    { name = "jsonschema", specifier = ">=4.20" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "rich", specifier = ">=13.7" },

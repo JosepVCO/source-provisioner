@@ -123,6 +123,7 @@ def test_each_dataset_counts_its_own_ceiling():
     def block(dataset, ceiling):
         return (
             f"  - connector: http_api\n    dataset: {dataset}\n"
+            "    template: {config: {url: 'https://x.test/{account_id}'}}\n"
             f"    schedule: {{start: '02:00', max_per_window: {ceiling}}}\n"
         )
 
@@ -150,7 +151,11 @@ def test_default_time_zone_is_utc_and_defaults_apply():
 
 
 def test_hand_written_and_unscheduled_sources_are_left_alone():
-    text = HEADER + BLOCK + "  - connector: csv\n    dataset: files\n"
+    text = (
+        HEADER
+        + BLOCK
+        + "  - connector: csv\n    dataset: files\n    template: {config: {path: /x.csv}}\n"
+    )
     text = text.replace(
         "generate:\n", "sources:\n  - {name: manual-one, type: csv}\ngenerate:\n", 1
     )

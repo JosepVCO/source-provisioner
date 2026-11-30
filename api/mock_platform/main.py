@@ -10,7 +10,7 @@ from .chaos import ChaosMonkey, install_chaos
 from .config import Settings
 from .db import init_db, make_engine
 from .ratelimit import TokenBucket
-from .routes import accounts, sources
+from .routes import accounts, impersonation, sources
 
 
 def create_app(
@@ -45,6 +45,7 @@ def create_app(
 
     app.include_router(sources.router)
     app.include_router(accounts.router)
+    app.include_router(impersonation.router)
     if settings.chaos_rate > 0:
         install_chaos(
             app, ChaosMonkey(settings.chaos_rate, settings.chaos_seed, settings.chaos_timeout_s)

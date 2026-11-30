@@ -18,6 +18,7 @@ dependencies = [
 # What the client library (src/provisioner) and the notebook need on top of the base.
 client = [
     "httpx>=0.27",
+    "jsonschema>=4.20",  # pre-flight check against the API's OpenAPI spec
     "pyyaml>=6.0",
     "structlog>=24.1",
     "rich>=13.7",

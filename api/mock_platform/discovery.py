@@ -27,3 +27,15 @@ def accounts_for(parent_id: str, seed: int, count: int) -> tuple[SourceAccountOu
         )
         for i in range(count)
     )
+
+
+def impersonation_authorization(parent_id: str, seed: int) -> str:
+    """The authorization id handed out when acting as a parent account (fictional)."""
+    digest = hashlib.sha256(f"{seed}:{parent_id}:impersonation".encode()).hexdigest()
+    return f"auth-{digest[:10]}"
+
+
+def granted_authorizations(parent_id: str, seed: int, count: int) -> frozenset[str]:
+    """Every authorization id that is in scope when acting as this parent account."""
+    own = {a.authorization_id for a in accounts_for(parent_id, seed, count)}
+    return frozenset(own | {impersonation_authorization(parent_id, seed)})

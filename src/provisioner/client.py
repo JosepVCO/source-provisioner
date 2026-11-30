@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 
 from .logs import get_logger
-from .schema import KEY_LABEL, DesiredSource, RemoteSource, SourceAccount
+from .schema import KEY_LABEL, DesiredSource, Impersonation, RemoteSource, SourceAccount
 
 log = get_logger()
 
@@ -70,13 +70,16 @@ class PlatformClient:
         self._retry = retry or RetryPolicy()
         self._sleep = sleep
         self._rand = rand
+        self.acting_as: str | None = None  # set by impersonate(); sent on every later call
+        self.last_status: int | None = None  # status of the last successful response
 
     def close(self) -> None:
         self._http.close()
 
     def _request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         url = f"{self._base_url}{path}"
-        headers = {**self._headers, **(kwargs.pop("headers", None) or {})}
+        acting = {"X-Acting-As": self.acting_as} if self.acting_as else {}
+        headers = {**self._headers, **acting, **(kwargs.pop("headers", None) or {})}
         for attempt in range(1, self._retry.max_attempts + 1):
             last = attempt == self._retry.max_attempts
             try:
@@ -90,6 +93,7 @@ class PlatformClient:
                 if response.status_code not in RETRYABLE_STATUS:
                     if response.is_error:
                         raise ApiError(response.status_code, _detail(response))
+                    self.last_status = response.status_code
                     return response
                 if last:
                     raise ApiError(response.status_code, _detail(response))
@@ -110,6 +114,22 @@ class PlatformClient:
             )
             self._sleep(delay)
         raise AssertionError("unreachable")  # pragma: no cover
+
+    def impersonate(self, parent_account: str) -> Impersonation:
+        """Act as the customer (a simplified mock of a step in the original tool).
+
+        Returns the authorization id. Every later call is made on the customer's behalf.
+        """
+        response = self._request(
+            "POST", "/v1/impersonation", json={"parent_account": parent_account}
+        )
+        result = Impersonation.model_validate(response.json())
+        self.acting_as = result.parent_account
+        return result
+
+    def get_openapi(self) -> dict[str, Any]:
+        """The API's own OpenAPI document (FastAPI serves it)."""
+        return self._request("GET", "/openapi.json").json()
 
     def list_sources(self) -> list[RemoteSource]:
         items: list[RemoteSource] = []

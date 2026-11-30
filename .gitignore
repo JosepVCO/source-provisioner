@@ -12,3 +12,4 @@ data/
 dist/
 *.egg-info/
 notebooks/*.out.ipynb
+out/
