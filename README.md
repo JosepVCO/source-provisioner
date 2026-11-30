@@ -399,7 +399,7 @@ The tests run the real client against the real API in memory, plus simulated tra
 
 Dependencies are split so the Docker image only carries what the API needs: the base list is the API, the `client` group is the sync library and notebook (httpx, pandas, rich, ...), and `dev` holds the test and notebook tooling. `uv sync` installs all three; the Dockerfile installs the base only. The tests drive the API through Starlette's `TestClient`, which uses `httpx2` (hence it is a dev dependency), while the client library itself uses `httpx`.
 
-The GitHub Actions workflow in [.github/workflows/ci.yml](.github/workflows/ci.yml) runs lint, formatting, a check that notebooks are committed without outputs, and the tests on 3.12 to 3.14. A second job starts the API with Docker Compose and runs the notebook with papermill, once normally and once with rate limiting and injected failures (the notebook allows 8 attempts per request, set by `MAX_ATTEMPTS`, because under that load a rate limit and an injected fault can use up the default 5).
+There is no CI. I run the tests, ruff and the notebook by hand. The notebook allows 8 attempts per request (`MAX_ATTEMPTS`), because with rate limiting and injected faults at the same time, the default 5 can run out.
 
 ## Project layout
 
@@ -412,7 +412,7 @@ notebooks/                provision_sources.ipynb
 sources/                  sources.example.yaml (by hand), sources.accounts.example.yaml (accounts
                           list), sources.generated.example.yaml (discovered)
 tests/                    api/ and client/
-Dockerfile, docker-compose.yml, .github/workflows/ci.yml
+Dockerfile, docker-compose.yml
 ```
 
 ## License
